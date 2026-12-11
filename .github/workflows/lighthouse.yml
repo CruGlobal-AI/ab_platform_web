@@ -1,11 +1,23 @@
 name: Lighthouse CI
+# Runs on every push to master. On a PR it only runs when the PR has the
+# "lighthouse" label, since it does a full prod build and AppBuilder install.
 on:
   push:
     branches: ["master"]
   pull_request:
     branches: ["master"]
+    types: [opened, synchronize, reopened, labeled]
 jobs:
   lighthouse:
+    if: >-
+      github.event_name == 'push' ||
+      (contains(github.event.pull_request.labels.*.name, 'lighthouse') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'lighthouse'))
+    # Set on the job, not the workflow, so a skipped run (some other label added)
+    # does not cancel a Lighthouse run that is in progress.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Platform Web
@@ -22,8 +34,14 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           ref: master
 
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          cache: npm
+          cache-dependency-path: ab_platform_web/package-lock.json
+
       - name: Install NPM Dependencies
-        run: npm i
+        run: npm ci
         working-directory: ./ab_platform_web
 
       - name: Run Webpack
@@ -48,9 +66,8 @@ jobs:
           timeout: 300000
 
       - name: Run Lighthouse CI
-        run: |
-          npm install -g @lhci/cli puppeteer
-          lhci autorun
+        # Both packages go in one npx install so lhci can find puppeteer.
+        run: npx -y -p @lhci/cli@0.16.1 -p puppeteer@25.18.1 lhci autorun
         working-directory: ./ab_platform_web
         env:
           # Keep reports on the runner. The fork has no LHCI server or tokens,

@@ -32,3 +32,6 @@ lib-cov
 *.log
 *.out
 *.pid
+
+# webpack filesystem cache
+.webpack-cache/
