@@ -9,6 +9,20 @@ const APP = path.resolve(__dirname);
 
 export default {
    context: APP,
+   // Keep build results on disk so the next build is faster. CI caches this
+   // folder. It lives outside node_modules because `npm ci` deletes that.
+   // Any change to these config files clears it.
+   cache: {
+      type: "filesystem",
+      cacheDirectory: path.resolve(__dirname, ".webpack-cache"),
+      buildDependencies: {
+         config: [
+            path.join(APP, "webpack.common.mjs"),
+            path.join(APP, "webpack.dev.mjs"),
+            path.join(APP, "webpack.prod.mjs"),
+         ],
+      },
+   },
    entry: {
       app: path.join(APP, "index.js"),
       sailsio: path.join(APP, "init", "sailsIo.js"),
@@ -27,6 +41,9 @@ export default {
          {
             test: /\.js$/,
             enforce: "pre",
+            // Only read source maps from our own files (webix in js/webix ships its
+            // maps here). Scanning all of node_modules is slow.
+            exclude: /node_modules/,
             use: ["source-map-loader"],
          },
       ],
