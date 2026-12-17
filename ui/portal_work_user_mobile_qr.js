@@ -8,6 +8,7 @@ class PortalWorkUserMobileQR extends ClassUI {
          instructions: "",
          title: "",
          qrcode: "",
+         link: "",
          taskPager: "",
       });
    }
@@ -94,6 +95,17 @@ class PortalWorkUserMobileQR extends ClassUI {
                   template:
                      "<img src='/relay/user-qr' style='margin: 10px auto 20px;display:block;' />",
                },
+               {
+                  id: ids.link,
+                  height: 30,
+                  borderless: true,
+                  template: "",
+                  on: {
+                     onAfterRender() {
+                        ClassUI.CYPRESS_REF(this, "qr_window_open_pwa");
+                     },
+                  },
+               },
 
                {},
                // {
@@ -148,6 +160,20 @@ class PortalWorkUserMobileQR extends ClassUI {
          `<img src='/mobile/qr/${App.id}' style='margin: 10px auto 20px;display:block;' />`
       );
       $qrcode.refresh();
+
+      // Direct link to the PWA, for when the QR code can't be scanned
+      // (or the image fails to load).
+      const pwaUrl = `${
+         window.location.origin
+      }/mobile/app/${this.AB.Tenant.id()}/${App.id}`;
+      let $link = $$(this.ids.link);
+      $link.define(
+         "template",
+         `<a href="${pwaUrl}" target="_blank" rel="noopener" style="font-size:14px;font-weight:500;">${L(
+            "Open PWA"
+         )}</a>`
+      );
+      $link.refresh();
 
       $$(this.ids.component)?.refresh?.();
    }
