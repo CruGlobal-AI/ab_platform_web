@@ -97,6 +97,7 @@ class PortalWorkUserMobileQR extends ClassUI {
                },
                {
                   id: ids.link,
+                  view: "template",
                   height: 30,
                   borderless: true,
                   template: "",
